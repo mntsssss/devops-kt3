@@ -1,0 +1,31 @@
+name: Проверка образа из GHCR
+on:
+  push:
+    branches: [verify/package]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Проверка тегов и маршрутов
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          gh api users/mntsssss/packages/container/devops-kt3/versions --jq '.[].metadata.container.tags' || echo "Проверка через реестр"
+          image=ghcr.io/mntsssss/devops-kt3
+          version=bba1235c6747f0dbbd4527acc289908315c7db25
+          docker pull "$image:latest"
+          docker pull "$image:$version"
+          test "$(docker image inspect "$image:latest" --format '{{.Id}}')" = "$(docker image inspect "$image:$version" --format '{{.Id}}')"
+          docker run -d -p 127.0.0.1:3000:3000 "$image:latest"
+          sleep 2
+          root=$(curl -fsS http://localhost:3000/)
+          health=$(curl -fsS http://localhost:3000/health)
+          echo "GET / -> $root"
+          echo "GET /health -> $health"
+          test "$root" = 'KT3 App'
+          test "$health" = '{"status":"ok"}'
