@@ -9,7 +9,7 @@ function get(url) {
 test('GET / возвращает название приложения', () => {
   const res = get('/');
   expect(res.writeHead).toHaveBeenCalledWith(200, { 'Content-Type': 'text/plain' });
-  expect(res.end).toHaveBeenCalledWith('KT3 Wrong');
+  expect(res.end).toHaveBeenCalledWith('KT3 App');
 });
 
 test('GET /health возвращает статус в JSON', () => {
